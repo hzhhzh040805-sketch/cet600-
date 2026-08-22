@@ -3,7 +3,8 @@ import { chromium } from 'file:///C:/Users/xuanpin/.cache/codex-runtimes/codex-p
 const browser = await chromium.launch({ headless: true, executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' })
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
 const page = await context.newPage()
-await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' })
+const targetUrl = process.env.TARGET_URL || 'http://127.0.0.1:4173'
+await page.goto(targetUrl, { waitUntil: 'networkidle' })
 
 await page.getByRole('button', { name: '训练' }).click()
 await page.getByText('主动回忆', { exact: true }).waitFor()

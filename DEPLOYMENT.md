@@ -1,5 +1,13 @@
 # CET-600+ 部署指南
 
+## 当前生产环境
+
+- CloudBase 环境：`cet600-d1gz6wwab7d5dddf2`
+- 正式地址：<https://cet600-d1gz6wwab7d5dddf2-1473068705.tcloudbaseapp.com>
+- 首次发布：2026-08-22
+- 托管方式：CloudBase 静态网站托管根目录
+- 源码仓库：<https://github.com/hzhhzh040805-sketch/cet600->
+
 ## 1. 本地验证
 
 ```powershell
@@ -60,3 +68,11 @@ tcb app deploy --framework vite -e YOUR_ENV_ID
 - 手机和桌面布局无横向滚动；
 - PWA 可以安装；
 - 未提交 `.env`、API Key 或个人备份文件。
+
+线上验收脚本接受 `TARGET_URL`，可以直接复测正式网站：
+
+```powershell
+$env:TARGET_URL = 'https://cet600-d1gz6wwab7d5dddf2-1473068705.tcloudbaseapp.com'
+node scripts/capture.mjs
+node scripts/interaction-check.mjs
+```

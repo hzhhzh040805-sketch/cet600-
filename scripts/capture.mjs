@@ -2,6 +2,7 @@ import { chromium } from 'file:///C:/Users/xuanpin/.cache/codex-runtimes/codex-p
 import { mkdir } from 'node:fs/promises'
 
 const out = new URL('../.impeccable/review/', import.meta.url)
+const targetUrl = process.env.TARGET_URL || 'http://127.0.0.1:4173'
 await mkdir(out, { recursive: true })
 const browser = await chromium.launch({ headless: true, executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' })
 
@@ -11,7 +12,7 @@ for (const target of [
 ]) {
   const context = await browser.newContext({ viewport: target.viewport, deviceScaleFactor: 1, isMobile: target.mobile, colorScheme: 'light', reducedMotion: 'reduce' })
   const page = await context.newPage()
-  await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' })
+  await page.goto(targetUrl, { waitUntil: 'networkidle' })
   await page.evaluate(() => document.documentElement.dataset.motion = 'reduced')
   await page.screenshot({ path: new URL(`${target.name}.png`, out).pathname.slice(1), fullPage: true })
   const metrics = await page.evaluate(() => ({
