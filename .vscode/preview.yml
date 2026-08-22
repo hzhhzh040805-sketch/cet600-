@@ -1,0 +1,6 @@
+apps:
+  - port: 3000
+    run: npm run dev
+    root: ./
+    name: CET-600+
+    mainPort: true

@@ -1,0 +1,28 @@
+import { chromium } from 'file:///C:/Users/xuanpin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs'
+import { mkdir } from 'node:fs/promises'
+
+const out = new URL('../.impeccable/review/', import.meta.url)
+await mkdir(out, { recursive: true })
+const browser = await chromium.launch({ headless: true, executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' })
+
+for (const target of [
+  { name: 'desktop', viewport: { width: 1440, height: 1000 }, mobile: false },
+  { name: 'mobile', viewport: { width: 390, height: 844 }, mobile: true }
+]) {
+  const context = await browser.newContext({ viewport: target.viewport, deviceScaleFactor: 1, isMobile: target.mobile, colorScheme: 'light', reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' })
+  await page.evaluate(() => document.documentElement.dataset.motion = 'reduced')
+  await page.screenshot({ path: new URL(`${target.name}.png`, out).pathname.slice(1), fullPage: true })
+  const metrics = await page.evaluate(() => ({
+    title: document.title,
+    bodyWidth: document.body.scrollWidth,
+    viewportWidth: window.innerWidth,
+    bodyHeight: document.body.scrollHeight,
+    buttons: document.querySelectorAll('button').length,
+    visibleText: document.body.innerText.slice(0, 180)
+  }))
+  console.log(target.name, JSON.stringify(metrics))
+  await context.close()
+}
+await browser.close()
