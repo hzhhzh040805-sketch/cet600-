@@ -37,6 +37,19 @@ export default defineConfig({
               expiration: { maxEntries: 24, maxAgeSeconds: 60 * 60 * 24 * 365 },
             },
           },
+          {
+            urlPattern: ({ request, url }) =>
+              request.destination === "audio" || url.pathname.startsWith("/audio/"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "cet600-audio-v1",
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 650,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
         ],
       },
     }),

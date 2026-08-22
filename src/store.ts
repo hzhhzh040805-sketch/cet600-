@@ -30,6 +30,12 @@ export const initialState: AppState = {
   writings: [],
   customContent: [],
   vocabMastery: {},
+  trainingProgress: {
+    vocabularyIndex: 0,
+    vocabularyRevealed: false,
+    listeningIndex: 0,
+    readingIndex: 0
+  },
   reflections: {},
   settings: {
     theme: 'system',
@@ -56,7 +62,12 @@ async function db() {
 export async function loadState(): Promise<AppState> {
   const database = await db()
   const stored = await database.get(STORE_NAME, STATE_KEY)
-  return stored ? { ...initialState, ...stored, settings: { ...initialState.settings, ...stored.settings } } : initialState
+  return stored ? {
+    ...initialState,
+    ...stored,
+    trainingProgress: { ...initialState.trainingProgress, ...stored.trainingProgress },
+    settings: { ...initialState.settings, ...stored.settings }
+  } : initialState
 }
 
 export async function saveState(state: AppState): Promise<void> {
@@ -81,6 +92,7 @@ export function mergeStates(current: AppState, incoming: AppState): AppState {
     writings: mergeById(current.writings, incoming.writings),
     customContent: mergeById(current.customContent, incoming.customContent),
     vocabMastery: { ...current.vocabMastery, ...incoming.vocabMastery },
+    trainingProgress: { ...current.trainingProgress, ...incoming.trainingProgress },
     reflections: { ...current.reflections, ...incoming.reflections },
     settings: { ...current.settings, ...incoming.settings }
   }

@@ -109,6 +109,7 @@ export const listeningItems: ContentItem[] = Array.from({ length: 36 }, (_, inde
     difficulty: band === 0 ? '基础' : band === 1 ? '进阶' : '挑战',
     minutes: index < 24 ? 8 : 14,
     body: '播放后作答。音频不可用时会调用系统英文语音。',
+    audioSrc: `/audio/listening/listening-${String((index % listeningSeeds.length) + 1).padStart(2, '0')}.wav`,
     transcript: seed.script,
     question: { id: `lq-${index + 1}`, prompt: seed.question, options: seed.options, answer: seed.answer, explanation: seed.explanation }
   }

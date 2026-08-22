@@ -600,6 +600,23 @@ function TrainingPage({
   onToast: (s: string) => void;
 }) {
   const modules = Object.keys(moduleMeta) as ModuleKey[];
+  const listeningIndex =
+    state.trainingProgress.listeningIndex % listeningItems.length;
+  const readingIndex = state.trainingProgress.readingIndex % readingItems.length;
+  const moveChoice = (
+    module: "listening" | "reading",
+    nextIndex: number,
+  ) => {
+    const total = module === "listening" ? listeningItems.length : readingItems.length;
+    const key = module === "listening" ? "listeningIndex" : "readingIndex";
+    update((current) => ({
+      ...current,
+      trainingProgress: {
+        ...current.trainingProgress,
+        [key]: (nextIndex + total) % total,
+      },
+    }));
+  };
   return (
     <div className="page training-page">
       <header className="page-heading">
@@ -637,20 +654,28 @@ function TrainingPage({
         )}
         {activeModule === "listening" && (
           <ChoiceTrainer
-            item={listeningItems[0]}
+            key={listeningItems[listeningIndex].id}
+            item={listeningItems[listeningIndex]}
             module="listening"
             state={state}
             update={update}
             onToast={onToast}
+            position={listeningIndex}
+            total={listeningItems.length}
+            onNavigate={(next) => moveChoice("listening", next)}
           />
         )}
         {activeModule === "reading" && (
           <ChoiceTrainer
-            item={readingItems[0]}
+            key={readingItems[readingIndex].id}
+            item={readingItems[readingIndex]}
             module="reading"
             state={state}
             update={update}
             onToast={onToast}
+            position={readingIndex}
+            total={readingItems.length}
+            onNavigate={(next) => moveChoice("reading", next)}
           />
         )}
         {activeModule === "translation" && (
@@ -758,6 +783,130 @@ function DiagnosticStrip({
   );
 }
 
+type AudioPlaybackStatus = "idle" | "loading" | "playing" | "error";
+
+function AudioPlaybackButton({
+  src,
+  text,
+  rate = 1,
+  label,
+  className,
+  onToast,
+}: {
+  src?: string;
+  text: string;
+  rate?: number;
+  label: string;
+  className: string;
+  onToast: (message: string) => void;
+}) {
+  const [status, setStatus] = useState<AudioPlaybackStatus>("idle");
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const stop = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setStatus("idle");
+  };
+
+  useEffect(() => stop, []);
+
+  const speakWithBrowser = () => {
+    if (
+      !("speechSynthesis" in window) ||
+      !("SpeechSynthesisUtterance" in window)
+    ) {
+      setStatus("error");
+      onToast("当前浏览器没有可用的音频或英文语音，请打开正式网站重试");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-US";
+    utterance.rate = rate;
+    utterance.volume = 1;
+    const voices = window.speechSynthesis.getVoices();
+    utterance.voice =
+      voices.find((voice) => voice.lang.toLowerCase() === "en-us") ||
+      voices.find((voice) => voice.lang.toLowerCase().startsWith("en")) ||
+      null;
+    utterance.onstart = () => setStatus("playing");
+    utterance.onend = () => setStatus("idle");
+    utterance.onerror = () => {
+      setStatus("error");
+      onToast("系统英文语音启动失败，请检查设备媒体音量");
+    };
+    setStatus("loading");
+    window.speechSynthesis.speak(utterance);
+    window.speechSynthesis.resume();
+  };
+
+  const play = async () => {
+    if (status === "playing" || status === "loading") {
+      stop();
+      return;
+    }
+    setStatus("loading");
+    if (!src) {
+      speakWithBrowser();
+      return;
+    }
+    let fallbackStarted = false;
+    const fallback = () => {
+      if (fallbackStarted) return;
+      fallbackStarted = true;
+      audioRef.current = null;
+      onToast("内置音频不可用，已切换到系统英文语音");
+      speakWithBrowser();
+    };
+    const audio = new Audio(src);
+    audioRef.current = audio;
+    audio.preload = "auto";
+    audio.playbackRate = rate;
+    audio.onplaying = () => {
+      setStatus("playing");
+      onToast("正在播放内置离线音频");
+    };
+    audio.onended = () => {
+      audioRef.current = null;
+      setStatus("idle");
+    };
+    audio.onerror = fallback;
+    try {
+      await audio.play();
+    } catch {
+      fallback();
+    }
+  };
+
+  const statusLabel =
+    status === "loading"
+      ? "加载中"
+      : status === "playing"
+        ? "停止"
+        : status === "error"
+          ? "重试"
+          : label;
+
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={play}
+      aria-label={`${statusLabel}：${label}`}
+      aria-live="polite"
+      data-status={status}
+    >
+      {status === "playing" ? <Square size={17} fill="currentColor" /> : <Volume2 size={19} />}
+      <span>{statusLabel}</span>
+    </button>
+  );
+}
+
 function VocabularyTrainer({
   state,
   update,
@@ -768,12 +917,24 @@ function VocabularyTrainer({
   onToast: (s: string) => void;
 }) {
   const [words, setWords] = useState<VocabularyEntry[]>([]);
-  const [index, setIndex] = useState(0);
-  const [revealed, setRevealed] = useState(false);
+  const index = state.trainingProgress.vocabularyIndex;
+  const revealed = state.trainingProgress.vocabularyRevealed;
   useEffect(() => {
     fetch("/data/vocabulary.json")
       .then((r) => r.json())
-      .then((data) => setWords(data.words))
+      .then((data) => {
+        setWords(data.words);
+        if (state.trainingProgress.vocabularyIndex >= data.words.length) {
+          update((current) => ({
+            ...current,
+            trainingProgress: {
+              ...current.trainingProgress,
+              vocabularyIndex: 0,
+              vocabularyRevealed: false,
+            },
+          }));
+        }
+      })
       .catch(() => setWords([]));
   }, []);
   const word = words[index];
@@ -782,9 +943,12 @@ function VocabularyTrainer({
     update((current) => ({
       ...current,
       vocabMastery: { ...current.vocabMastery, [word.id]: level },
+      trainingProgress: {
+        ...current.trainingProgress,
+        vocabularyIndex: (index + 1) % words.length,
+        vocabularyRevealed: false,
+      },
     }));
-    setIndex((value) => (value + 1) % words.length);
-    setRevealed(false);
     onToast(level === 2 ? "已标记为掌握" : "已加入后续复习");
   };
   if (!word)
@@ -818,17 +982,13 @@ function VocabularyTrainer({
         <div className="sheet-counter">
           {String(index + 1).padStart(3, "0")} / 600
         </div>
-        <button
+        <AudioPlaybackButton
           className="sound-button"
-          onClick={() => {
-            const u = new SpeechSynthesisUtterance(word.word);
-            u.lang = "en-US";
-            speechSynthesis.speak(u);
-          }}
-          aria-label={`朗读 ${word.word}`}
-        >
-          <Volume2 size={19} />
-        </button>
+          src={`/audio/vocabulary/${word.id}.wav`}
+          text={word.word}
+          label={`发音 ${word.word}`}
+          onToast={onToast}
+        />
         <div className="word-main">
           <h2>{word.word}</h2>
           <p>{word.phonetic}</p>
@@ -840,7 +1000,18 @@ function VocabularyTrainer({
             <small>{word.translation}</small>
           </div>
         ) : (
-          <button className="reveal-button" onClick={() => setRevealed(true)}>
+          <button
+            className="reveal-button"
+            onClick={() =>
+              update((current) => ({
+                ...current,
+                trainingProgress: {
+                  ...current.trainingProgress,
+                  vocabularyRevealed: true,
+                },
+              }))
+            }
+          >
             显示释义
           </button>
         )}
@@ -866,24 +1037,22 @@ function ChoiceTrainer({
   state,
   update,
   onToast,
+  position,
+  total,
+  onNavigate,
 }: {
   item: ContentItem;
   module: "listening" | "reading";
   state: AppState;
   update: (fn: (state: AppState) => AppState) => void;
   onToast: (s: string) => void;
+  position: number;
+  total: number;
+  onNavigate: (nextIndex: number) => void;
 }) {
   const [answer, setAnswer] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
-  const play = () => {
-    if (!item.transcript) return;
-    speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(item.transcript);
-    utterance.lang = "en-US";
-    utterance.rate = 0.92;
-    speechSynthesis.speak(utterance);
-  };
   const submit = () => {
     if (answer === null) return;
     const correct = answer === item.question.answer;
@@ -931,12 +1100,17 @@ function ChoiceTrainer({
         </header>
         {module === "listening" ? (
           <div className="audio-stage">
-            <button onClick={play} aria-label={`播放听力：${item.title}`}>
-              <Play size={22} fill="currentColor" />
-            </button>
+            <AudioPlaybackButton
+              className="audio-play-button"
+              src={item.audioSrc}
+              text={item.transcript || ""}
+              rate={0.92}
+              label={`播放听力 ${item.title}`}
+              onToast={onToast}
+            />
             <div>
-              <strong>原创仿真音频</strong>
-              <span>系统英文语音 · 0.92×</span>
+              <strong>原创仿真 · 内置音频</strong>
+              <span>离线文件优先 · 系统语音备用 · 0.92×</span>
             </div>
             <div className="audio-wave">
               {Array.from({ length: 24 }, (_, i) => (
@@ -965,7 +1139,25 @@ function ChoiceTrainer({
         )}
       </section>
       <section className="question-panel">
-        <p>QUESTION 01</p>
+        <div className="question-sequence">
+          <button
+            type="button"
+            onClick={() => onNavigate(position - 1)}
+            aria-label="上一题"
+          >
+            <ArrowLeft size={16} />
+          </button>
+          <p>
+            QUESTION {String(position + 1).padStart(2, "0")} / {total}
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate(position + 1)}
+            aria-label="下一题"
+          >
+            <ArrowRight size={16} />
+          </button>
+        </div>
         <h3>{item.question.prompt}</h3>
         <div className="answer-list">
           {item.question.options.map((option, index) => (

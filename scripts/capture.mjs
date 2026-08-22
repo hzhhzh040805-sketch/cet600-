@@ -24,6 +24,17 @@ for (const target of [
     visibleText: document.body.innerText.slice(0, 180)
   }))
   console.log(target.name, JSON.stringify(metrics))
+
+  await page.getByRole('button', { name: '训练' }).click()
+  await page.getByText('主动回忆', { exact: true }).waitFor()
+  await page.screenshot({ path: new URL(`${target.name}-training.png`, out).pathname.slice(1), fullPage: true })
+  const trainingMetrics = await page.evaluate(() => ({
+    bodyWidth: document.body.scrollWidth,
+    viewportWidth: window.innerWidth,
+    word: document.querySelector('.word-main h2')?.textContent,
+    soundButton: document.querySelector('.sound-button')?.textContent?.trim()
+  }))
+  console.log(`${target.name}-training`, JSON.stringify(trainingMetrics))
   await context.close()
 }
 await browser.close()

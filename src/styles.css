@@ -1076,13 +1076,28 @@ select:focus-visible {
   position: absolute;
   top: 22px;
   right: 24px;
-  width: 44px;
+  min-width: 78px;
   height: 44px;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: 999px;
   background: transparent;
+}
+.sound-button span {
+  max-width: 90px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sound-button[data-status="playing"] {
+  border-color: var(--iris);
+  color: var(--iris);
 }
 .word-main {
   margin: 68px 0 34px;
@@ -1204,6 +1219,17 @@ select:focus-visible {
   background: var(--iris);
   color: #fff;
 }
+.audio-play-button span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.audio-play-button[data-status="loading"] {
+  opacity: 0.72;
+}
 .audio-stage > div:nth-child(2) {
   display: grid;
   gap: 4px;
@@ -1225,6 +1251,27 @@ select:focus-visible {
   display: block;
   background: var(--line-strong);
   border-radius: 4px;
+}
+.question-sequence {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.question-sequence p {
+  margin: 0;
+  text-align: center;
+}
+.question-sequence button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
 }
 .transcript {
   margin-top: 6px;

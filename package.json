@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
-    "generate:content": "node scripts/generate-content.mjs"
+    "generate:content": "node scripts/generate-content.mjs",
+    "generate:audio": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/generate-audio.ps1"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.8",

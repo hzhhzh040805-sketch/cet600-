@@ -67,8 +67,16 @@ export interface AppState {
   writings: WritingRecord[]
   customContent: CustomContent[]
   vocabMastery: Record<string, 0 | 1 | 2>
+  trainingProgress: TrainingProgress
   reflections: Record<string, { mood: number; note: string }>
   settings: AppSettings
+}
+
+export interface TrainingProgress {
+  vocabularyIndex: number
+  vocabularyRevealed: boolean
+  listeningIndex: number
+  readingIndex: number
 }
 
 export interface CustomContent {
@@ -109,4 +117,5 @@ export interface ContentItem {
   body: string
   question: ChoiceQuestion
   transcript?: string
+  audioSrc?: string
 }
